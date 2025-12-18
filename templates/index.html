@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏠 Ames Housing - Analyse Immobilière</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            flex: 1;
+            min-width: 200px;
+            padding: 15px 30px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .content {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .content.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .result-card h3 {
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .price-display {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .card h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .card-content {
+            color: #666;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .cluster-viz {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-box h3 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .stat-box p {
+            opacity: 0.9;
+        }
+
+        .recommendation-item {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .similarity-score {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .error {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏠 Ames Housing Analytics</h1>
+            <p class="subtitle">Prédiction de prix • Recommandations • Segmentation du marché</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('predict')">💰 Prédiction de Prix</button>
+            <button class="tab" onclick="showTab('recommend')">🔍 Recommandations</button>
+            <button class="tab" onclick="showTab('cluster')">📊 Segmentation</button>
+            <button class="tab" onclick="showTab('stats')">📈 Statistiques</button>
+        </div>
+
+        <!-- Prédiction de Prix -->
+        <div id="predict" class="content active">
+            <h2 style="color: #667eea; margin-bottom: 30px;">💰 Estimation du Prix Immobilier</h2>
+            <form id="predictForm" onsubmit="predictPrice(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Surface Habitable (sq ft)</label>
+                        <input type="number" id="living_area" value="1500" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Qualité Générale (1-10)</label>
+                        <input type="number" id="overall_qual" min="1" max="10" value="7" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Année de Construction</label>
+                        <input type="number" id="year_built" value="2000" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Surface du Garage (sq ft)</label>
+                        <input type="number" id="garage_area" value="400" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre de Chambres</label>
+                        <input type="number" id="bedrooms" value="3" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Salles de Bain Complètes</label>
+                        <input type="number" id="full_bath" value="2" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn">🔮 Estimer le Prix</button>
+            </form>
+            <div id="predictResult"></div>
+        </div>
+
+        <!-- Recommandations -->
+        <div id="recommend" class="content">
+            <h2 style="color: #667eea; margin-bottom: 30px;">🔍 Trouvez Votre Maison Idéale</h2>
+            <form id="recommendForm" onsubmit="getRecommendations(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Budget ($)</label>
+                        <input type="number" id="budget" value="200000" step="1000" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre de Recommandations</label>
+                        <input type="number" id="num_recommendations" min="1" max="10" value="5" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn">🏡 Obtenir des Recommandations</button>
+            </form>
+            <div id="recommendResult"></div>
+        </div>
+
+        <!-- Clustering -->
+        <div id="cluster" class="content">
+            <h2 style="color: #667eea; margin-bottom: 30px;">📊 Segmentation du Marché Immobilier</h2>
+            <button class="btn" onclick="loadClustering()">📈 Charger l'Analyse</button>
+            <div id="clusterResult"></div>
+        </div>
+
+        <!-- Statistiques -->
+        <div id="stats" class="content">
+            <h2 style="color: #667eea; margin-bottom: 30px;">📈 Statistiques du Marché</h2>
+            <button class="btn" onclick="loadStats()">📊 Charger les Statistiques</button>
+            <div id="statsResult"></div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // Masquer tous les contenus
+            document.querySelectorAll('.content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Désactiver tous les tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Activer le tab et le contenu sélectionnés
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        async function predictPrice(event) {
+            event.preventDefault();
+            
+            const resultDiv = document.getElementById('predictResult');
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div>Calcul en cours...</div>';
+            
+            const data = {
+                'Gr Liv Area': parseInt(document.getElementById('living_area').value),
+                'Overall Qual': parseInt(document.getElementById('overall_qual').value),
+                'Year Built': parseInt(document.getElementById('year_built').value),
+                'Garage Area': parseInt(document.getElementById('garage_area').value),
+                'Bedroom AbvGr': parseInt(document.getElementById('bedrooms').value),
+                'Full Bath': parseInt(document.getElementById('full_bath').value)
+            };
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    const avgPrice = result.predictions.average.toLocaleString('fr-FR', {
+                        style: 'currency',
+                        currency: 'USD',
+                        minimumFractionDigits: 0
+                    });
+                    
+                    resultDiv.innerHTML = `
+                        <div class="result-card">
+                            <h3>💰 Estimation du Prix</h3>
+                            <div class="price-display">${avgPrice}</div>
+                            <div class="grid">
+                                <div>
+                                    <strong>Random Forest:</strong><br>
+                                    ${result.predictions.random_forest.toLocaleString('fr-FR', {style: 'currency', currency: 'USD', minimumFractionDigits: 0})}
+                                </div>
+                                <div>
+                                    <strong>Gradient Boosting:</strong><br>
+                                    ${result.predictions.gradient_boosting.toLocaleString('fr-FR', {style: 'currency', currency: 'USD', minimumFractionDigits: 0})}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Erreur: ${result.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erreur de connexion: ${error.message}</div>`;
+            }
+        }
+
+        async function getRecommendations(event) {
+            event.preventDefault();
+            
+            const resultDiv = document.getElementById('recommendResult');
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div>Recherche en cours...</div>';
+            
+            const data = {
+                budget: parseInt(document.getElementById('budget').value),
+                num_recommendations: parseInt(document.getElementById('num_recommendations').value)
+            };
+            
+            try {
+                const response = await fetch('/recommend', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    let html = '<div class="grid">';
+                    result.recommendations.forEach((rec, index) => {
+                        html += `
+                            <div class="card">
+                                <h4>🏠 Propriété ${index + 1}</h4>
+                                <div class="card-content">
+                                    <div class="stat-item">
+                                        <span class="stat-label">Prix:</span>
+                                        <span class="stat-value">${rec.price.toLocaleString('fr-FR', {style: 'currency', currency: 'USD', minimumFractionDigits: 0})}</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Surface:</span>
+                                        <span class="stat-value">${rec.living_area} sq ft</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Chambres:</span>
+                                        <span class="stat-value">${rec.bedrooms}</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Salles de bain:</span>
+                                        <span class="stat-value">${rec.bathrooms}</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Année:</span>
+                                        <span class="stat-value">${rec.year_built}</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Qualité:</span>
+                                        <span class="stat-value">${rec.overall_quality}/10</span>
+                                    </div>
+                                    <div class="similarity-score">
+                                        Similarité: ${(rec.similarity_score * 100).toFixed(1)}%
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ ${result.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erreur: ${error.message}</div>`;
+            }
+        }
+
+        async function loadClustering() {
+            const resultDiv = document.getElementById('clusterResult');
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div>Chargement de l\'analyse...</div>';
+            
+            try {
+                const response = await fetch('/clustering');
+                const result = await response.json();
+                
+                if (result.success) {
+                    let html = '<div class="grid">';
+                    result.clusters.forEach(cluster => {
+                        html += `
+                            <div class="card">
+                                <h4>📍 Segment ${cluster.cluster_id + 1}</h4>
+                                <div class="card-content">
+                                    <div class="stat-item">
+                                        <span class="stat-label">Propriétés:</span>
+                                        <span class="stat-value">${cluster.count}</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Prix Moyen:</span>
+                                        <span class="stat-value">${cluster.avg_price.toLocaleString('fr-FR', {style: 'currency', currency: 'USD', minimumFractionDigits: 0})}</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Prix Min:</span>
+                                        <span class="stat-value">${cluster.min_price.toLocaleString('fr-FR', {style: 'currency', currency: 'USD', minimumFractionDigits: 0})}</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Prix Max:</span>
+                                        <span class="stat-value">${cluster.max_price.toLocaleString('fr-FR', {style: 'currency', currency: 'USD', minimumFractionDigits: 0})}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Erreur: ${result.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erreur: ${error.message}</div>`;
+            }
+        }
+
+        async function loadStats() {
+            const resultDiv = document.getElementById('statsResult');
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div>Chargement des statistiques...</div>';
+            
+            try {
+                const response = await fetch('/stats');
+                const result = await response.json();
+                
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <div class="stats-overview">
+                            <div class="stat-box">
+                                <h3>${result.total_properties}</h3>
+                                <p>Propriétés Totales</p>
+                            </div>
+                            <div class="stat-box">
+                                <h3>${result.avg_price.toLocaleString('fr-FR', {style: 'currency', currency: 'USD', minimumFractionDigits: 0})}</h3>
+                                <p>Prix Moyen</p>
+                            </div>
+                            <div class="stat-box">
+                                <h3>${result.median_price.toLocaleString('fr-FR', {style: 'currency', currency: 'USD', minimumFractionDigits: 0})}</h3>
+                                <p>Prix Médian</p>
+                            </div>
+                            <div class="stat-box">
+                                <h3>${result.min_price.toLocaleString('fr-FR', {style: 'currency', currency: 'USD', minimumFractionDigits: 0})}</h3>
+                                <p>Prix Minimum</p>
+                            </div>
+                            <div class="stat-box">
+                                <h3>${result.max_price.toLocaleString('fr-FR', {style: 'currency', currency: 'USD', minimumFractionDigits: 0})}</h3>
+                                <p>Prix Maximum</p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Erreur: ${result.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erreur: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
